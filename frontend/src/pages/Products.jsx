@@ -8,7 +8,7 @@ function Products() {
   const { t } = useTranslation()
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/products')
+    fetch('https://chichi-collections.onrender.com/api/products')
       .then(res => res.json())
       .then(data => setProducts(Array.isArray(data) ? data : []))
   }, [])

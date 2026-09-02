@@ -14,7 +14,7 @@ function Account() {
     if (!savedUser || !token) return navigate('/login')
     setUser(JSON.parse(savedUser))
 
-    fetch('http://localhost:5000/api/orders/my', {
+    fetch('https://chichi-collections.onrender.com/api/orders/my', {
       headers: { 'Authorization': `Bearer ${token}` }
     })
       .then(res => res.json())

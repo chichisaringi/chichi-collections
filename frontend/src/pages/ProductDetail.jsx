@@ -10,7 +10,7 @@ function ProductDetail() {
   const { t } = useTranslation()
 
   useEffect(() => {
-    fetch(`http://localhost:5000/api/products/${id}`)
+    fetch(`https://chichi-collections.onrender.com/api/products/${id}`)
       .then(res => res.json())
       .then(data => setProduct(data))
   }, [id])

@@ -122,7 +122,7 @@ function Checkout() {
     const token = localStorage.getItem('token')
     if (!user || !token) return navigate('/login')
 
-    const res = await fetch('http://localhost:5000/api/orders', {
+    const res = await fetch('https://chichi-collections.onrender.com/api/orders', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

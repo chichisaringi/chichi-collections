@@ -7,7 +7,7 @@ function Home() {
   const { t } = useTranslation()
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/products')
+    fetch('https://chichi-collections.onrender.com/api/products')
       .then(res => res.json())
       .then(data => setNewIn(Array.isArray(data) ? data.filter(p => p.isNewIn).slice(0, 3) : []))
   }, [])

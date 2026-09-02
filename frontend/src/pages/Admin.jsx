@@ -14,11 +14,11 @@ function Admin() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/products')
+    fetch('https://chichi-collections.onrender.com/api/products')
       .then(res => res.json())
       .then(data => setProducts(Array.isArray(data) ? data : []))
 
-    fetch('http://localhost:5000/api/orders/all')
+    fetch('https://chichi-collections.onrender.com/api/orders/all')
       .then(res => res.json())
       .then(data => setOrders(Array.isArray(data) ? data : []))
   }, [])
@@ -28,7 +28,7 @@ function Admin() {
       setMessage('Please fill in name, price and category!')
       return
     }
-    const res = await fetch('http://localhost:5000/api/products', {
+    const res = await fetch('https://chichi-collections.onrender.com/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -41,14 +41,14 @@ function Admin() {
     if (res.ok) {
       setMessage('Product added successfully!')
       setForm({ name: '', price: '', category: '', description: '', stock: '', isNewIn: false, sizes: [], colors: '' })
-      const updated = await fetch('http://localhost:5000/api/products').then(r => r.json())
+      const updated = await fetch('https://chichi-collections.onrender.com/api/products').then(r => r.json())
       setProducts(Array.isArray(updated) ? updated : [])
     }
   }
 
   const deleteProduct = async (id) => {
     if (!window.confirm('Are you sure you want to delete this product?')) return
-    await fetch(`http://localhost:5000/api/products/${id}`, { method: 'DELETE' })
+    await fetch(`https://chichi-collections.onrender.com/api/products/${id}`, { method: 'DELETE' })
     setProducts(products.filter(p => p._id !== id))
   }
 
