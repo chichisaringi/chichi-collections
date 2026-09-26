@@ -6,6 +6,9 @@ const productSchema = new mongoose.Schema({
   category: { type: String, required: true },
   description: { type: String },
   images: [String],
+  imagePublicIds: [String],
+  sizes: [String],
+  colors: [String],
   stock: { type: Number, default: 0 },
   isNewIn: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
