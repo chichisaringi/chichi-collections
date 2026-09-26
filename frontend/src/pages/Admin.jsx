@@ -1,4 +1,12 @@
 import { useState, useEffect } from 'react'
+import { optimizeImage } from '../utils/optimizeImage'
+
+const API = 'https://chichi-collections.onrender.com'
+const MAX_IMAGES = 5
+
+const emptyForm = {
+  name: '', price: '', category: '', description: '', stock: '', isNewIn: false, sizes: [], colors: ''
+}
 
 function Admin() {
   const [adminUnlocked, setAdminUnlocked] = useState(false)
@@ -8,48 +16,114 @@ function Admin() {
   const [tab, setTab] = useState('products')
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
-  const [form, setForm] = useState({
-    name: '', price: '', category: '', description: '', stock: '', isNewIn: false, sizes: [], colors: ''
-  })
+  const [form, setForm] = useState(emptyForm)
+  const [imageFiles, setImageFiles] = useState([])
+  const [previews, setPreviews] = useState([])
+  const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    fetch('https://chichi-collections.onrender.com/api/products')
+    fetch(`${API}/api/products`)
       .then(res => res.json())
       .then(data => setProducts(Array.isArray(data) ? data : []))
 
-    fetch('https://chichi-collections.onrender.com/api/orders/all')
+    fetch(`${API}/api/orders/all`)
       .then(res => res.json())
       .then(data => setOrders(Array.isArray(data) ? data : []))
   }, [])
+
+  // Build preview thumbnails for the chosen files, and clean them up afterwards
+  useEffect(() => {
+    const urls = imageFiles.map(f => URL.createObjectURL(f))
+    setPreviews(urls)
+    return () => urls.forEach(u => URL.revokeObjectURL(u))
+  }, [imageFiles])
+
+  const unlockAdmin = async () => {
+    try {
+      const res = await fetch(`${API}/api/products/admin-check`, {
+        method: 'POST',
+        headers: { 'x-admin-password': adminPass }
+      })
+      if (res.ok) setAdminUnlocked(true)
+      else alert('Wrong password!')
+    } catch {
+      alert('Could not reach the server. Try again in a moment.')
+    }
+  }
+
+  const handleFiles = (e) => {
+    const picked = Array.from(e.target.files)
+    const combined = [...imageFiles, ...picked]
+    if (combined.length > MAX_IMAGES) {
+      setMessage(`Maximum ${MAX_IMAGES} images per product`)
+    }
+    setImageFiles(combined.slice(0, MAX_IMAGES))
+    e.target.value = ''
+  }
+
+  const removeImage = (index) => {
+    setImageFiles(imageFiles.filter((_, i) => i !== index))
+  }
 
   const addProduct = async () => {
     if (!form.name || !form.price || !form.category) {
       setMessage('Please fill in name, price and category!')
       return
     }
-    const res = await fetch('https://chichi-collections.onrender.com/api/products', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...form,
-        price: Number(form.price),
-        stock: Number(form.stock),
-        colors: form.colors.split(',').map(c => c.trim()).filter(Boolean)
+
+    const data = new FormData()
+    data.append('name', form.name)
+    data.append('price', form.price)
+    data.append('category', form.category)
+    data.append('description', form.description)
+    data.append('stock', form.stock)
+    data.append('isNewIn', form.isNewIn)
+    data.append('sizes', JSON.stringify(form.sizes))
+    data.append('colors', form.colors)
+    imageFiles.forEach(file => data.append('images', file))
+
+    setUploading(true)
+    setMessage('')
+    try {
+      // No Content-Type header here: the browser sets it for file uploads
+      const res = await fetch(`${API}/api/products`, {
+        method: 'POST',
+        headers: { 'x-admin-password': adminPass },
+        body: data
       })
-    })
-    if (res.ok) {
-      setMessage('Product added successfully!')
-      setForm({ name: '', price: '', category: '', description: '', stock: '', isNewIn: false, sizes: [], colors: '' })
-      const updated = await fetch('https://chichi-collections.onrender.com/api/products').then(r => r.json())
-      setProducts(Array.isArray(updated) ? updated : [])
+
+      if (res.ok) {
+        setMessage('Product added successfully!')
+        setForm(emptyForm)
+        setImageFiles([])
+        const updated = await fetch(`${API}/api/products`).then(r => r.json())
+        setProducts(Array.isArray(updated) ? updated : [])
+      } else {
+        const err = await res.json().catch(() => ({}))
+        setMessage(err.message || 'Something went wrong adding the product')
+      }
+    } catch {
+      setMessage('Could not reach the server. Try again in a moment.')
     }
+    setUploading(false)
   }
 
   const deleteProduct = async (id) => {
     if (!window.confirm('Are you sure you want to delete this product?')) return
-    await fetch(`https://chichi-collections.onrender.com/api/products/${id}`, { method: 'DELETE' })
-    setProducts(products.filter(p => p._id !== id))
+    try {
+      const res = await fetch(`${API}/api/products/${id}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-password': adminPass }
+      })
+      if (res.ok) {
+        setProducts(products.filter(p => p._id !== id))
+      } else {
+        alert('Could not delete the product')
+      }
+    } catch {
+      alert('Could not reach the server. Try again in a moment.')
+    }
   }
 
   const revenue = orders.reduce((sum, o) => sum + o.total, 0)
@@ -62,14 +136,12 @@ function Admin() {
         <input
           type="password"
           placeholder="Enter admin password"
-          className="w-full px-4 py-3 text-sm tracking-widest outline-none mb-4"
+          className="w-full px-4 py-3 text-sm tracking-widest outline-none bg-[#c9a84c] mb-4"
           onChange={e => setAdminPass(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && unlockAdmin()}
         />
         <button
-          onClick={() => {
-            if (adminPass === 'chichi2026') setAdminUnlocked(true)
-            else alert('Wrong password!')
-          }}
+          onClick={unlockAdmin}
           className="w-full bg-[#c9a84c] text-black py-3 tracking-widest text-sm"
         >
           ENTER
@@ -106,6 +178,16 @@ function Admin() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {products.map(p => (
                 <div key={p._id} className="bg-white border border-gray-200 p-6">
+                  <div className="bg-gray-100 h-40 mb-4 overflow-hidden">
+                    {p.images?.[0] && (
+                      <img
+                        src={optimizeImage(p.images[0], 400)}
+                        alt={p.name}
+                        loading="lazy"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
+                  </div>
                   <p className="text-xs tracking-widest text-gray-500 uppercase mb-1">{p.category}</p>
                   <p className="font-medium mb-1">{p.name}</p>
                   <p className="text-sm mb-1">KSh {p.price}</p>
@@ -147,6 +229,36 @@ function Admin() {
                 />
               </div>
             ))}
+
+            <div className="mb-6">
+              <label className="text-xs tracking-widest block mb-2">
+                PRODUCT IMAGES (up to {MAX_IMAGES}, first one is the main photo)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFiles}
+                disabled={imageFiles.length >= MAX_IMAGES}
+                className="w-full border border-gray-300 px-4 py-3 text-sm"
+              />
+              {previews.length > 0 && (
+                <div className="flex gap-3 flex-wrap mt-3">
+                  {previews.map((src, i) => (
+                    <div key={src} className="relative w-20 h-20 bg-gray-100 border border-gray-200">
+                      <img src={src} alt="" className="w-full h-full object-contain" />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(i)}
+                        className="absolute -top-2 -right-2 bg-black text-white w-5 h-5 text-xs rounded-full"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div className="mb-4">
               <label className="text-xs tracking-widest block mb-2">AVAILABLE COLORS (comma separated)</label>
@@ -214,9 +326,10 @@ function Admin() {
 
             <button
               onClick={addProduct}
-              className="w-full bg-black text-white py-4 tracking-widest text-sm hover:bg-[#c9a84c] transition-all"
+              disabled={uploading}
+              className="w-full bg-black text-white py-4 tracking-widest text-sm hover:bg-[#c9a84c] transition-all disabled:opacity-50"
             >
-              ADD PRODUCT
+              {uploading ? 'UPLOADING...' : 'ADD PRODUCT'}
             </button>
           </div>
         )}
