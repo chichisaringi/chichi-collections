@@ -17,6 +17,17 @@ function Cart() {
     setCart(updated)
     localStorage.setItem('cart', JSON.stringify(updated))
   }
+  
+  const updateQuantity = (index, change) => {
+  const updated = cart.map((item, i) =>
+    i === index
+      ? { ...item, quantity: Math.min(10, Math.max(1, item.quantity + change)) }
+      : item
+  )
+  setCart(updated)
+  localStorage.setItem('cart', JSON.stringify(updated))
+}
+
 
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
@@ -41,7 +52,21 @@ function Cart() {
                 <div>
                   <p className="tracking-widest text-xs md:text-sm">{item.name}</p>
                   <p className="text-xs text-gray-500 mt-1">Size: {item.size} | Color: {item.color}</p>
-                  <p className="text-xs text-gray-500 mt-1">Qty: {item.quantity}</p>
+                  <div className="flex items-center border border-gray-300 w-fit mt-2">
+  <button
+    onClick={() => updateQuantity(index, -1)}
+    className="w-8 h-8 text-sm hover:bg-gray-100"
+  >
+    −
+  </button>
+  <span className="w-8 text-center text-xs">{item.quantity}</span>
+  <button
+    onClick={() => updateQuantity(index, 1)}
+    className="w-8 h-8 text-sm hover:bg-gray-100"
+  >
+    +
+  </button>
+</div>
                 </div>
               </div>
               <div className="flex flex-col items-end gap-3">

@@ -4,6 +4,7 @@ import Order from '../models/Order.js'
 import Product from '../models/Product.js'
 import jwt from 'jsonwebtoken'
 import adminAuth from '../middleware/adminAuth.js'
+import {SHIPPING_ZONES } from '../config/shippingZones.js'
 
 const router = express.Router()
 
@@ -22,8 +23,7 @@ const auth = (req, res, next) => {
 // Place order
 router.post('/', auth, async (req, res) => {
   try {
-    const { items, shippingMethod, shippingCost, customerDetails } = req.body
-
+     const { items, shippingId, customerDetails } = req.body
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Your cart is empty' })
     }
@@ -32,6 +32,14 @@ router.post('/', auth, async (req, res) => {
       return res.status(400).json({ message: 'Invalid item in cart' })
     }
 
+
+    const zone = SHIPPING_ZONES.find(z => z.id === shippingId)
+      if (!zone) {
+    return res.status(400).json({ message: 'Please choose a valid shipping method' })
+    }
+    const shippingMethod = zone.label
+    const shipping = zone.price
+    
     // Get the real products from the database in one query
     const products = await Product.find({ _id: { $in: items.map(i => i.productId) } })
     const productMap = new Map(products.map(p => [p._id.toString(), p]))
@@ -61,7 +69,6 @@ router.post('/', auth, async (req, res) => {
       })
     }
 
-    const shipping = Math.max(0, Number(shippingCost) || 0)
     const total = subtotal + shipping
 
     const order = await Order.create({

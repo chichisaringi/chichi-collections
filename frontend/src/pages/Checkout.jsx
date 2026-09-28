@@ -145,15 +145,47 @@ function Checkout() {
     }
   }
 
-  const handleWhatsapp = () => {
-    const message = `Hi! I'd like an international shipping quote.\nItems: ${cart.map(i => `${i.name} (x${i.quantity})`).join(', ')}\nSubtotal: KSh ${subtotal.toLocaleString()}`
-    window.open(`https://wa.me/254720593953?text=${encodeURIComponent(message)}`, '_blank')
+  const handleMpesa = async () => {
+  if (!form.firstName || !form.phone || !form.mpesaPhone) {
+    alert('Please fill in your name, phone and Mpesa number')
+    return
   }
+  const user = JSON.parse(localStorage.getItem('user'))
+  const token = localStorage.getItem('token')
+  if (!user || !token) return navigate('/login')
+
+  try {
+    const res = await fetch('https://chichi-collections.onrender.com/api/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        items: cart,
+        shippingId: shipping,
+        customerDetails: form
+      })
+    })
+
+    const data = await res.json()
+    if (res.ok) {
+      // Use the total the server calculated, not the one on screen
+      const finalTotal = data.order.total
+      localStorage.removeItem('cart')
+      alert(`Order placed! ✅\n\nPay KSh ${finalTotal.toLocaleString()} via Mpesa:\nPaybill: 400200\nAccount: 1133388\nAmount: KSh ${finalTotal.toLocaleString()}\n\nYour order will be confirmed once payment is received.`)
+      navigate('/account')
+    } else {
+      alert(data.message || 'Could not place your order. Please try again.')
+    }
+  } catch {
+    alert('Could not reach the server. Try again in a moment.')
+  }
+}
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-2 gap-16">
-
+      <div className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16">
         {/* LEFT */}
         <div>
           <h1 className="text-2xl tracking-widest mb-8">CHECKOUT</h1>
