@@ -1,5 +1,7 @@
 import express from 'express'
+import mongoose from 'mongoose'
 import Order from '../models/Order.js'
+import Product from '../models/Product.js'
 import jwt from 'jsonwebtoken'
 import adminAuth from '../middleware/adminAuth.js'
 
@@ -20,18 +22,59 @@ const auth = (req, res, next) => {
 // Place order
 router.post('/', auth, async (req, res) => {
   try {
-    const { items, total, shippingMethod, shippingCost, customerDetails } = req.body
+    const { items, shippingMethod, shippingCost, customerDetails } = req.body
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ message: 'Your cart is empty' })
+    }
+
+    if (!items.every(i => mongoose.isValidObjectId(i.productId))) {
+      return res.status(400).json({ message: 'Invalid item in cart' })
+    }
+
+    // Get the real products from the database in one query
+    const products = await Product.find({ _id: { $in: items.map(i => i.productId) } })
+    const productMap = new Map(products.map(p => [p._id.toString(), p]))
+
+    let subtotal = 0
+    const cleanItems = []
+
+    for (const item of items) {
+      const product = productMap.get(String(item.productId))
+      if (!product) {
+        return res.status(400).json({ message: `${item.name || 'An item'} is no longer available` })
+      }
+
+      const quantity = Number(item.quantity)
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+        return res.status(400).json({ message: 'Invalid quantity in cart' })
+      }
+
+      subtotal += product.price * quantity
+      cleanItems.push({
+        productId: product._id,
+        name: product.name,
+        price: product.price,   // real price from the database
+        size: item.size,
+        color: item.color,
+        quantity
+      })
+    }
+
+    const shipping = Math.max(0, Number(shippingCost) || 0)
+    const total = subtotal + shipping
+
     const order = await Order.create({
       userId: req.userId,
-      items,
+      items: cleanItems,
       total,
       shippingMethod,
-      shippingCost,
+      shippingCost: shipping,
       customerDetails
     })
 
-    const itemsList = items.map(i => `• ${i.name} (Size: ${i.size}, Color: ${i.color}, Qty: ${i.quantity})`).join('\n')
-    const message = `🛍️ NEW ORDER!\n\nOrder ID: ${order._id}\n\nCustomer: ${customerDetails?.firstName} ${customerDetails?.lastName}\nPhone: ${customerDetails?.phone}\nMpesa No: ${customerDetails?.mpesaPhone}\n\nItems:\n${itemsList}\n\nShipping: ${shippingMethod}\nShipping Cost: KSh ${shippingCost}\n\nTOTAL: KSh ${total}\n\nCheck admin for full details.`
+    const itemsList = cleanItems.map(i => `• ${i.name} (Size: ${i.size}, Color: ${i.color}, Qty: ${i.quantity})`).join('\n')
+    const message = `🛍️ NEW ORDER!\n\nOrder ID: ${order._id}\n\nCustomer: ${customerDetails?.firstName} ${customerDetails?.lastName}\nPhone: ${customerDetails?.phone}\nMpesa No: ${customerDetails?.mpesaPhone}\n\nItems:\n${itemsList}\n\nShipping: ${shippingMethod}\nShipping Cost: KSh ${shipping}\n\nTOTAL: KSh ${total}\n\nCheck admin for full details.`
     const whatsappUrl = `https://wa.me/254720593953?text=${encodeURIComponent(message)}`
 
     res.json({ order, whatsappUrl })

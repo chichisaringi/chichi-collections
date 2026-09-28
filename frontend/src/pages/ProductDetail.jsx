@@ -17,22 +17,34 @@ function ProductDetail() {
   }, [id])
 
   const addToCart = () => {
-    if (!selectedSize || !selectedColor) {
-      alert('Please select a size and color')
-      return
-    }
-    const cart = JSON.parse(localStorage.getItem('cart') || '[]')
+  if (!selectedSize || !selectedColor) {
+    alert('Please select a size and color')
+    return
+  }
+  const cart = JSON.parse(localStorage.getItem('cart') || '[]')
+
+  // Same product + size + color already in the cart? Add to that line instead of a duplicate
+  const existing = cart.find(
+    item => item.productId === product._id && item.size === selectedSize && item.color === selectedColor
+  )
+
+  if (existing) {
+    existing.quantity += quantity
+  } else {
     cart.push({
       productId: product._id,
       name: product.name,
       price: product.price,
       size: selectedSize,
       color: selectedColor,
-      quantity: 1
+      quantity
     })
-    localStorage.setItem('cart', JSON.stringify(cart))
-    alert('Added to cart!')
   }
+
+  localStorage.setItem('cart', JSON.stringify(cart))
+  alert(`Added ${quantity} to cart!`)
+  setQuantity(1)
+}
 
   if (!product) return <div className="p-10 tracking-widest">{t('loading')}</div>
 
@@ -41,6 +53,7 @@ function ProductDetail() {
     : ['S', 'M', 'L', 'XL', 'XXL']
 
   const colors = product.colors && product.colors.length > 0
+  const [quantity, setQuantity] = useState(1)
     ? product.colors
     : ['Black', 'Navy', 'Grey', 'White', 'Brown']
 
@@ -94,6 +107,24 @@ function ProductDetail() {
             ))}
           </div>
         </div>
+        <div className="mb-8">
+  <p className="text-xs tracking-widest mb-3">QUANTITY</p>
+  <div className="flex items-center border border-gray-300 w-fit">
+    <button
+      onClick={() => setQuantity(q => Math.max(1, q - 1))}
+      className="w-10 h-10 md:w-12 md:h-12 text-lg hover:bg-gray-100"
+    >
+      −
+    </button>
+    <span className="w-12 text-center text-sm">{quantity}</span>
+    <button
+      onClick={() => setQuantity(q => Math.min(10, q + 1))}
+      className="w-10 h-10 md:w-12 md:h-12 text-lg hover:bg-gray-100"
+    >
+      +
+    </button>
+  </div>
+</div>
 
         <button
           onClick={addToCart}
