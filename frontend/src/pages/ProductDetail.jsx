@@ -46,15 +46,15 @@ function ProductDetail() {
 
   return (
     <div className="px-6 md:px-10 py-10 md:py-16 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16">
-      <div className="bg-gray-100 h-72 md:h-[600px] overflow-hidden">
-        {product.images?.[0] && (
-          <img
-            src={optimizeImage(product.images[0], 1000)}
-            alt={product.name}
-            className="w-full h-full object-contain"
-          />
-        )}
-      </div>
+         <div className="bg-gray-100 aspect-[3/4] md:aspect-auto md:h-[600px] overflow-hidden">
+              {product.images?.[0] && (
+              <img
+                 src={optimizeImage(product.images[0], 1000)}
+                 alt={product.name}
+                 className="w-full h-full object-cover object-top"
+              />
+               )}
+         </div>
       <div>
         <p className="text-xs tracking-widest text-gray-500 uppercase mb-2">{product.category}</p>
         <h1 className="text-2xl md:text-3xl tracking-widest mb-4">{product.name}</h1>

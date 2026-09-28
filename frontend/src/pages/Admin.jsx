@@ -26,11 +26,16 @@ function Admin() {
     fetch(`${API}/api/products`)
       .then(res => res.json())
       .then(data => setProducts(Array.isArray(data) ? data : []))
+  }, [])
 
-    fetch(`${API}/api/orders/all`)
+  useEffect(() => {
+    if (!adminUnlocked) return
+    fetch(`${API}/api/orders/all`, {
+      headers: { 'x-admin-password': adminPass }
+    })
       .then(res => res.json())
       .then(data => setOrders(Array.isArray(data) ? data : []))
-  }, [])
+  }, [adminUnlocked])
 
   // Build preview thumbnails for the chosen files, and clean them up afterwards
   useEffect(() => {

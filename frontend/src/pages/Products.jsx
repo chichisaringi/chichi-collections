@@ -39,16 +39,16 @@ function Products() {
         {filtered.map(product => (
           <Link to={`/product/${product._id}`} key={product._id}>
             <div className="border border-gray-200 p-3 md:p-4 hover:shadow-md transition-all">
-              <div className="bg-gray-100 h-48 md:h-80 mb-4 overflow-hidden">
-                {product.images?.[0] && (
-                  <img
-                    src={optimizeImage(product.images[0], 600)}
-                    alt={product.name}
-                    loading="lazy"
-                    className="w-full h-full object-contain"
+             <div className="bg-gray-100 aspect-[3/4] mb-4 overflow-hidden">
+                 {product.images?.[0] && (
+                   <img
+                       src={optimizeImage(product.images[0], 600)}
+                       alt={product.name}
+                       loading="lazy"
+                       className="w-full h-full object-cover object-top"
                   />
-                )}
-              </div>
+                  )}
+             </div>
               <p className="text-xs tracking-widest text-gray-500 uppercase">{product.category}</p>
               <h2 className="text-xs md:text-sm font-medium mt-1">{product.name}</h2>
               <p className="text-xs md:text-sm mt-1">KSh {product.price}</p>

@@ -1,6 +1,7 @@
 import express from 'express'
 import Order from '../models/Order.js'
 import jwt from 'jsonwebtoken'
+import adminAuth from '../middleware/adminAuth.js'
 
 const router = express.Router()
 
@@ -49,8 +50,8 @@ router.get('/my', auth, async (req, res) => {
   }
 })
 
-// Get all orders (admin)
-router.get('/all', async (req, res) => {
+// Get all orders (admin only)
+router.get('/all', adminAuth, async (req, res) => {
   try {
     const orders = await Order.find().populate('userId', 'name email').sort({ createdAt: -1 })
     res.json(orders)
