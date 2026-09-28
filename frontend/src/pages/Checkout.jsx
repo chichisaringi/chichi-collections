@@ -114,15 +114,19 @@ function Checkout() {
   const total = subtotal + shippingCost
 
   const handleMpesa = async () => {
-    if (!form.firstName || !form.phone || !form.mpesaPhone) {
-      alert('Please fill in your name, phone and Mpesa number')
-      return
-    }
-    const user = JSON.parse(localStorage.getItem('user'))
-    const token = localStorage.getItem('token')
-    if (!user || !token) return navigate('/login')
+  if (!form.firstName || !form.phone || !form.mpesaPhone) {
+    alert('Please fill in your name, phone and Mpesa number')
+    return
+  }
+  const user = JSON.parse(localStorage.getItem('user'))
+  const token = localStorage.getItem('token')
+  if (!user || !token) return navigate('/login')
 
-    const res = await fetch('https://chichi-collections.onrender.com/api/orders', {
+  const API = 'https://chichi-collections.onrender.com'
+
+  try {
+    // 1. Create the order (server works out the real total)
+    const res = await fetch(`${API}/api/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -130,20 +134,40 @@ function Checkout() {
       },
       body: JSON.stringify({
         items: cart,
-        total,
-        shippingMethod: selectedZone?.label,
-        shippingCost,
+        shippingId: shipping,
         customerDetails: form
       })
     })
 
     const data = await res.json()
-    if (res.ok) {
-      localStorage.removeItem('cart')
-      alert(`Order placed! ✅\n\nPay KSh ${total.toLocaleString()} via Mpesa:\nPaybill: 400200\nAccount: 1133388\nAmount: KSh ${total.toLocaleString()}\n\nYou will receive a prompt on your phone.\nYour order will be confirmed once payment is received.`)
+    if (!res.ok) {
+      alert(data.message || 'Could not place your order. Please try again.')
+      return
+    }
+
+    localStorage.removeItem('cart')
+
+    // 2. Start the payment for that order and send the customer to Pesapal
+    const payRes = await fetch(`${API}/api/pesapal/submit-order`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ orderId: data.order._id })
+    })
+    const payData = await payRes.json()
+
+    if (payRes.ok && payData.redirect_url) {
+      window.location.href = payData.redirect_url
+    } else {
+      alert('Your order was saved, but we could not start the payment. Please WhatsApp us to complete it.')
       navigate('/account')
     }
+  } catch {
+    alert('Could not reach the server. Try again in a moment.')
   }
+}
 
   const handleMpesa = async () => {
   if (!form.firstName || !form.phone || !form.mpesaPhone) {
@@ -321,24 +345,6 @@ function Checkout() {
             <h2 className="tracking-widest text-xs mb-4 text-gray-500">PAYMENT</h2>
             <p className="text-xs text-gray-500 tracking-widest mb-4">All transactions are secure and encrypted.</p>
 
-            <div className="border border-gray-200 p-4 mb-4">
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-sm tracking-widest font-medium">MPESA</p>
-                <div className="bg-green-600 text-white text-xs px-3 py-1 tracking-widest">M-PESA</div>
-              </div>
-              <div className="bg-green-50 border border-green-200 p-3 mb-4">
-                <p className="text-xs text-green-800 tracking-widest">
-                  Paybill: 400200 | Account: 1133388
-                </p>
-                <p className="text-xs text-green-700 mt-1">You will receive a prompt on your phone to enter your M-Pesa PIN.</p>
-              </div>
-              <label className="text-xs tracking-widest block mb-2">M-PESA PHONE NUMBER</label>
-              <input
-                placeholder="e.g. 2547XXXXXXXX"
-                className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black"
-                onChange={e => setForm({ ...form, mpesaPhone: e.target.value })}
-              />
-            </div>
           </div>
 
           {/* Billing */}
