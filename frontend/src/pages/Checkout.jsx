@@ -94,6 +94,8 @@ const SHIPPING_ZONES = [
   },
 ]
 
+const API = 'https://chichi-collections.onrender.com'
+
 function Checkout() {
   const [cart, setCart] = useState([])
   const [shipping, setShipping] = useState('pickup')
@@ -114,98 +116,63 @@ function Checkout() {
   const total = subtotal + shippingCost
 
   const handleMpesa = async () => {
-  if (!form.firstName || !form.phone || !form.mpesaPhone) {
-    alert('Please fill in your name, phone and Mpesa number')
-    return
-  }
-  const user = JSON.parse(localStorage.getItem('user'))
-  const token = localStorage.getItem('token')
-  if (!user || !token) return navigate('/login')
-
-  const API = 'https://chichi-collections.onrender.com'
-
-  try {
-    // 1. Create the order (server works out the real total)
-    const res = await fetch(`${API}/api/orders`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        items: cart,
-        shippingId: shipping,
-        customerDetails: form
-      })
-    })
-
-    const data = await res.json()
-    if (!res.ok) {
-      alert(data.message || 'Could not place your order. Please try again.')
+    if (!form.firstName || !form.phone || !form.mpesaPhone) {
+      alert('Please fill in your name, phone and Mpesa number')
       return
     }
+    const user = JSON.parse(localStorage.getItem('user'))
+    const token = localStorage.getItem('token')
+    if (!user || !token) return navigate('/login')
 
-    localStorage.removeItem('cart')
-
-    // 2. Start the payment for that order and send the customer to Pesapal
-    const payRes = await fetch(`${API}/api/pesapal/submit-order`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({ orderId: data.order._id })
-    })
-    const payData = await payRes.json()
-
-    if (payRes.ok && payData.redirect_url) {
-      window.location.href = payData.redirect_url
-    } else {
-      alert('Your order was saved, but we could not start the payment. Please WhatsApp us to complete it.')
-      navigate('/account')
-    }
-  } catch {
-    alert('Could not reach the server. Try again in a moment.')
-  }
-}
-
-  const handleMpesa = async () => {
-  if (!form.firstName || !form.phone || !form.mpesaPhone) {
-    alert('Please fill in your name, phone and Mpesa number')
-    return
-  }
-  const user = JSON.parse(localStorage.getItem('user'))
-  const token = localStorage.getItem('token')
-  if (!user || !token) return navigate('/login')
-
-  try {
-    const res = await fetch('https://chichi-collections.onrender.com/api/orders', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        items: cart,
-        shippingId: shipping,
-        customerDetails: form
+    try {
+      // 1. Create the order (server works out the real total)
+      const res = await fetch(`${API}/api/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          items: cart,
+          shippingId: shipping,
+          customerDetails: form
+        })
       })
-    })
 
-    const data = await res.json()
-    if (res.ok) {
-      // Use the total the server calculated, not the one on screen
-      const finalTotal = data.order.total
+      const data = await res.json()
+      if (!res.ok) {
+        alert(data.message || 'Could not place your order. Please try again.')
+        return
+      }
+
       localStorage.removeItem('cart')
-      alert(`Order placed! ✅\n\nPay KSh ${finalTotal.toLocaleString()} via Mpesa:\nPaybill: 400200\nAccount: 1133388\nAmount: KSh ${finalTotal.toLocaleString()}\n\nYour order will be confirmed once payment is received.`)
-      navigate('/account')
-    } else {
-      alert(data.message || 'Could not place your order. Please try again.')
+
+      // 2. Start the payment for that order and send the customer to Pesapal
+      const payRes = await fetch(`${API}/api/pesapal/submit-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ orderId: data.order._id })
+      })
+      const payData = await payRes.json()
+
+      if (payRes.ok && payData.redirect_url) {
+        window.location.href = payData.redirect_url
+      } else {
+        alert('Your order was saved, but we could not start the payment. Please WhatsApp us to complete it.')
+        navigate('/account')
+      }
+    } catch {
+      alert('Could not reach the server. Try again in a moment.')
     }
-  } catch {
-    alert('Could not reach the server. Try again in a moment.')
   }
-}
+
+  const handleWhatsapp = () => {
+    const message = `Hi! I'd like an international shipping quote.\nItems: ${cart.map(i => `${i.name} (x${i.quantity})`).join(', ')}\nSubtotal: KSh ${subtotal.toLocaleString()}`
+    window.open(`https://wa.me/254720593953?text=${encodeURIComponent(message)}`, '_blank')
+  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -344,7 +311,6 @@ function Checkout() {
           <div className="mb-8">
             <h2 className="tracking-widest text-xs mb-4 text-gray-500">PAYMENT</h2>
             <p className="text-xs text-gray-500 tracking-widest mb-4">All transactions are secure and encrypted.</p>
-
           </div>
 
           {/* Billing */}
