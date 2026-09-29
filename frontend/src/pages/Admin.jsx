@@ -21,6 +21,7 @@ function Admin() {
   const [previews, setPreviews] = useState([])
   const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState('')
+  const [checkingRevenue, setCheckingRevenue] = useState(false)
 
   useEffect(() => {
     fetch(`${API}/api/products`)
@@ -56,6 +57,21 @@ function Admin() {
       alert('Could not reach the server. Try again in a moment.')
     }
   }
+
+  const unlockRevenue = async () => {
+  setCheckingRevenue(true)
+  try {
+    const res = await fetch(`${API}/api/orders/revenue-check`, {
+      method: 'POST',
+      headers: { 'x-revenue-password': revenuePass }
+    })
+    if (res.ok) setRevenueUnlocked(true)
+    else alert('Wrong password!')
+  } catch {
+    alert('Could not reach the server. Try again in a moment.')
+  }
+  setCheckingRevenue(false)
+}
 
   const handleFiles = (e) => {
     const picked = Array.from(e.target.files)
@@ -425,13 +441,11 @@ function Admin() {
               onChange={e => setRevenuePass(e.target.value)}
             />
             <button
-              onClick={() => {
-                if (revenuePass === 'mama2026') setRevenueUnlocked(true)
-                else alert('Wrong password!')
-              }}
-              className="w-full bg-black text-white py-4 tracking-widest text-sm hover:bg-[#c9a84c] transition-all"
+              onClick={unlockRevenue}
+              disabled={checkingRevenue}
+             className="w-full bg-black text-white py-4 tracking-widest text-sm hover:bg-[#c9a84c] transition-all disabled:opacity-50"
             >
-              UNLOCK REVENUE
+              {checkingRevenue ? 'CHECKING...' : 'UNLOCK REVENUE'}
             </button>
           </div>
         )}

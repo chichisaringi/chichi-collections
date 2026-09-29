@@ -5,6 +5,7 @@ import Product from '../models/Product.js'
 import jwt from 'jsonwebtoken'
 import adminAuth from '../middleware/adminAuth.js'
 import {SHIPPING_ZONES } from '../config/shippingZones.js'
+import revenueAuth from '../middleware/revenueAuth.js'
 
 const router = express.Router()
 
@@ -110,4 +111,8 @@ router.get('/all', adminAuth, async (req, res) => {
   }
 })
 
+// Used by the revenue tab to check the password
+router.post('/revenue-check', revenueAuth, (req, res) => {
+  res.json({ ok: true })
+})
 export default router
