@@ -46,6 +46,46 @@ router.post('/', adminAuth, handleUpload, async (req, res) => {
     if (!name || !price || !category) {
       return res.status(400).json({ message: 'Name, price and category are required' })
     }
+// Update product (admin)
+router.put('/:id', adminAuth, handleUpload, async (req, res) => {
+  let uploaded = []
+  try {
+    const { name, price, category, description, stock, isNewIn, sizes, colors, keepImages } = req.body
+    const product = await Product.findById(req.params.id)
+    if (!product) return res.status(404).json({ message: 'Product not found' })
+
+    const kept = keepImages ? JSON.parse(keepImages) : product.images
+    const removedIndexes = product.images
+      .map((url, i) => (kept.includes(url) ? null : i))
+      .filter(i => i !== null)
+
+    await Promise.all(
+      removedIndexes.map(i => deleteFromCloudinary(product.imagePublicIds[i]).catch(() => {}))
+    )
+
+    uploaded = await Promise.all((req.files || []).map(file => uploadToCloudinary(file.buffer)))
+
+    product.name = name
+    product.price = Number(price)
+    product.category = category
+    product.description = description
+    product.stock = Number(stock) || 0
+    product.isNewIn = isNewIn === 'true'
+    product.sizes = sizes ? JSON.parse(sizes) : []
+    product.colors = colors ? colors.split(',').map(c => c.trim()).filter(Boolean) : []
+    product.images = [...kept, ...uploaded.map(r => r.secure_url)]
+    product.imagePublicIds = [
+      ...product.imagePublicIds.filter((_, i) => !removedIndexes.includes(i)),
+      ...uploaded.map(r => r.public_id)
+    ]
+
+    await product.save()
+    res.json(product)
+  } catch (err) {
+    await Promise.all(uploaded.map(r => deleteFromCloudinary(r.public_id).catch(() => {})))
+    res.status(500).json({ message: err.message })
+  }
+})
 
     // Upload every image to Cloudinary
     uploaded = await Promise.all(

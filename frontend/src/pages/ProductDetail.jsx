@@ -9,7 +9,8 @@ function ProductDetail() {
   const [selectedSize, setSelectedSize] = useState('')
   const [selectedColor, setSelectedColor] = useState('')
   const { t } = useTranslation()
-
+  const [quantity, setQuantity] = useState(1)
+  
   useEffect(() => {
     fetch(`https://chichi-collections.onrender.com/api/products/${id}`)
       .then(res => res.json())
@@ -53,7 +54,6 @@ function ProductDetail() {
     : ['S', 'M', 'L', 'XL', 'XXL']
 
   const colors = product.colors && product.colors.length > 0
-  const [quantity, setQuantity] = useState(1)
     ? product.colors
     : ['Black', 'Navy', 'Grey', 'White', 'Brown']
 

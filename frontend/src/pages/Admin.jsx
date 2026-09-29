@@ -5,7 +5,7 @@ const API = 'https://chichi-collections.onrender.com'
 const MAX_IMAGES = 5
 
 const emptyForm = {
-  name: '', price: '', category: '', description: '', stock: '', isNewIn: false, sizes: [], colors: ''
+  name: '', price: '', category: '', description: '', stock: '', isNewIn: false, sizes: [], colors: '',existingImages: []
 }
 
 function Admin() {
@@ -22,6 +22,8 @@ function Admin() {
   const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState('')
   const [checkingRevenue, setCheckingRevenue] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+
 
   useEffect(() => {
     fetch(`${API}/api/products`)
@@ -87,48 +89,60 @@ function Admin() {
     setImageFiles(imageFiles.filter((_, i) => i !== index))
   }
 
-  const addProduct = async () => {
-    if (!form.name || !form.price || !form.category) {
-      setMessage('Please fill in name, price and category!')
-      return
-    }
-
-    const data = new FormData()
-    data.append('name', form.name)
-    data.append('price', form.price)
-    data.append('category', form.category)
-    data.append('description', form.description)
-    data.append('stock', form.stock)
-    data.append('isNewIn', form.isNewIn)
-    data.append('sizes', JSON.stringify(form.sizes))
-    data.append('colors', form.colors)
-    imageFiles.forEach(file => data.append('images', file))
-
-    setUploading(true)
-    setMessage('')
-    try {
-      // No Content-Type header here: the browser sets it for file uploads
-      const res = await fetch(`${API}/api/products`, {
-        method: 'POST',
-        headers: { 'x-admin-password': adminPass },
-        body: data
-      })
-
-      if (res.ok) {
-        setMessage('Product added successfully!')
-        setForm(emptyForm)
-        setImageFiles([])
-        const updated = await fetch(`${API}/api/products`).then(r => r.json())
-        setProducts(Array.isArray(updated) ? updated : [])
-      } else {
-        const err = await res.json().catch(() => ({}))
-        setMessage(err.message || 'Something went wrong adding the product')
-      }
-    } catch {
-      setMessage('Could not reach the server. Try again in a moment.')
-    }
-    setUploading(false)
+  const saveProduct = async () => {
+  if (!form.name || !form.price || !form.category) {
+    setMessage('Please fill in name, price and category!')
+    return
   }
+
+  const data = new FormData()
+  data.append('name', form.name)
+  data.append('price', form.price)
+  data.append('category', form.category)
+  data.append('description', form.description)
+  data.append('stock', form.stock)
+  data.append('isNewIn', form.isNewIn)
+  data.append('sizes', JSON.stringify(form.sizes))
+  data.append('colors', form.colors)
+  if (editingId) data.append('keepImages', JSON.stringify(form.existingImages || []))
+  imageFiles.forEach(file => data.append('images', file))
+
+  setUploading(true)
+  setMessage('')
+  try {
+    const res = await fetch(`${API}/api/products${editingId ? '/' + editingId : ''}`, {
+      method: editingId ? 'PUT' : 'POST',
+      headers: { 'x-admin-password': adminPass },
+      body: data
+    })
+
+    if (res.ok) {
+      setMessage(editingId ? 'Product updated!' : 'Product added successfully!')
+      setForm(emptyForm)
+      setImageFiles([])
+      setEditingId(null)
+      const updated = await fetch(`${API}/api/products`).then(r => r.json())
+      setProducts(Array.isArray(updated) ? updated : [])
+    } else {
+      const err = await res.json().catch(() => ({}))
+      setMessage(err.message || 'Something went wrong')
+    }
+  } catch {
+    setMessage('Could not reach the server. Try again in a moment.')
+  }
+  setUploading(false)
+}
+
+const startEdit = (p) => {
+  setEditingId(p._id)
+  setForm({
+    name: p.name, price: p.price, category: p.category, description: p.description || '',
+    stock: p.stock, isNewIn: p.isNewIn, sizes: p.sizes || [],
+    colors: (p.colors || []).join(', '), existingImages: p.images || []
+  })
+  setImageFiles([])
+  setTab('add product')
+}
 
   const deleteProduct = async (id) => {
     if (!window.confirm('Are you sure you want to delete this product?')) return
@@ -218,6 +232,9 @@ function Admin() {
                     className="text-xs tracking-widest text-red-400 hover:text-red-600"
                   >
                     DELETE
+                  </button>
+                  <button onClick={() => startEdit(p)} className="text-xs tracking-widest text-blue-500 hover:text-blue-700 mr-4">
+                   EDIT
                   </button>
                 </div>
               ))}
@@ -344,14 +361,14 @@ function Admin() {
               />
               <label htmlFor="newIn" className="text-xs tracking-widest">MARK AS NEW IN</label>
             </div>
-
             <button
-              onClick={addProduct}
-              disabled={uploading}
-              className="w-full bg-black text-white py-4 tracking-widest text-sm hover:bg-[#c9a84c] transition-all disabled:opacity-50"
-            >
-              {uploading ? 'UPLOADING...' : 'ADD PRODUCT'}
-            </button>
+  onClick={saveProduct}
+  disabled={uploading}
+  className="w-full bg-black text-white py-4 tracking-widest text-sm hover:bg-[#c9a84c] transition-all disabled:opacity-50"
+>
+  {uploading ? 'UPLOADING...' : editingId ? 'UPDATE PRODUCT' : 'ADD PRODUCT'}
+</button>
+
           </div>
         )}
 

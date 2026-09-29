@@ -308,10 +308,20 @@ function Checkout() {
           </div>
 
           {/* Payment */}
-          <div className="mb-8">
-            <h2 className="tracking-widest text-xs mb-4 text-gray-500">PAYMENT</h2>
-            <p className="text-xs text-gray-500 tracking-widest mb-4">All transactions are secure and encrypted.</p>
-          </div>
+<div className="mb-8">
+  <h2 className="tracking-widest text-xs mb-4 text-gray-500">PAYMENT</h2>
+  <p className="text-xs text-gray-500 tracking-widest mb-4">
+    You'll be taken to a secure payment page to complete your payment via M-Pesa or card.
+  </p>
+  <div>
+    <label className="text-xs tracking-widest block mb-2">M-PESA PHONE NUMBER</label>
+    <input
+      placeholder="e.g. 2547XXXXXXXX"
+      className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black"
+      onChange={e => setForm({ ...form, mpesaPhone: e.target.value })}
+    />
+  </div>
+</div>
 
           {/* Billing */}
           <div className="mb-8">
@@ -334,7 +344,7 @@ function Checkout() {
               onClick={handleMpesa}
               className="w-full bg-black text-white py-4 tracking-widest text-sm hover:bg-[#c9a84c] transition-all"
             >
-              PAY KSh {total.toLocaleString()} VIA MPESA
+              PAY KSh {total.toLocaleString()} 
             </button>
           )}
         </div>
