@@ -35,16 +35,12 @@ const getToken = async () => {
 }
 
 // Tell Pesapal where to send "payment received" notifications (IPN).
-// Cached so we only register once per server start.
-let cachedIpnId = null
 const getIpnId = async (token) => {
-  if (cachedIpnId) return cachedIpnId
   const res = await axios.post(`${PESAPAL_BASE}/api/URLSetup/RegisterIPN`, {
     url: `${process.env.BACKEND_URL}/api/pesapal/ipn`,
     ipn_notification_type: 'GET'
   }, { headers: { ...JSON_HEADERS, Authorization: `Bearer ${token}` } })
-  cachedIpnId = res.data.ipn_id
-  return cachedIpnId
+  return res.data.ipn_id
 }
 
 // Start a payment for an order that already exists in the database
